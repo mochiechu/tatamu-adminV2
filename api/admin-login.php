@@ -104,9 +104,9 @@ $managerEmail = strtolower(trim((string)(getenv('ADMIN_MANAGER_EMAIL') ?: ($loca
 $managerUsername = strtolower(trim((string)(getenv('ADMIN_MANAGER_USERNAME') ?: ($local['admin_manager_username'] ?? ''))));
 if ($managerUsername === '') $managerUsername = strtolower(trim((string)(strstr($managerEmail, '@', true) ?: '')));
 
-if (!$url || !$anonKey || !$serviceRoleKey || !filter_var($managerEmail, FILTER_VALIDATE_EMAIL)
-    || preg_match('/YOUR-PROJECT|YOUR_SUPABASE|PLACEHOLDER/i', $url . ' ' . $anonKey . ' ' . $serviceRoleKey)) {
-    login_respond(503, ['error' => 'Login username belum dikonfigurasi. Isi admin/config/secrets.php atau environment variables Supabase.']);
+if (!$url || !$anonKey || !$managerUsername || !filter_var($managerEmail, FILTER_VALIDATE_EMAIL)
+    || preg_match('/YOUR-PROJECT|YOUR_SUPABASE|PLACEHOLDER/i', $url . ' ' . $anonKey)) {
+    login_respond(503, ['error' => 'Konfigurasi login belum lengkap. Isi URL, anon key, admin_manager_email, dan admin_manager_username di admin/config/secrets.php atau environment variables Supabase.']);
 }
 if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'POST') {
     header('Allow: POST');
@@ -124,20 +124,20 @@ if ((!$isEmail && preg_match('/^[a-z0-9][a-z0-9._-]{2,29}$/', $username) !== 1) 
 }
 
 $matches = [];
-foreach (login_users((string)$url, (string)$serviceRoleKey) as $user) {
-    $email = strtolower(trim((string)($user['email'] ?? '')));
-    $metadata = isset($user['user_metadata']) && is_array($user['user_metadata']) ? $user['user_metadata'] : [];
-    $storedUsername = strtolower(trim((string)($metadata['username'] ?? '')));
-    if ($isEmail) {
-        if ($email === $username) $matches[] = $email;
-        continue;
-    }
-    if ($storedUsername !== '') {
-        if ($storedUsername === $username) $matches[] = $email;
-    } elseif ($email === $managerEmail && $managerUsername === $username) {
-        $matches[] = $email;
-    } elseif (strtolower(trim((string)(strstr($email, '@', true) ?: ''))) === $username) {
-        $matches[] = $email;
+if ($isEmail) {
+    $matches[] = $username;
+} elseif ($managerUsername === $username) {
+    $matches[] = $managerEmail;
+} elseif ($serviceRoleKey !== '' && !preg_match('/YOUR_SUPABASE|PLACEHOLDER/i', $serviceRoleKey)) {
+    foreach (login_users((string)$url, (string)$serviceRoleKey) as $user) {
+        $email = strtolower(trim((string)($user['email'] ?? '')));
+        $metadata = isset($user['user_metadata']) && is_array($user['user_metadata']) ? $user['user_metadata'] : [];
+        $storedUsername = strtolower(trim((string)($metadata['username'] ?? '')));
+        if ($storedUsername !== '') {
+            if ($storedUsername === $username) $matches[] = $email;
+        } elseif (strtolower(trim((string)(strstr($email, '@', true) ?: ''))) === $username) {
+            $matches[] = $email;
+        }
     }
 }
 if (count($matches) !== 1 || $matches[0] === '') {
