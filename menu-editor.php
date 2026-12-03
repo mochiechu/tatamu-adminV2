@@ -6,9 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="<?= tatamu_url('') ?>">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#edefdf">
+  <meta name="theme-color" content="#f7f3ec">
   <title>Tambah Menu — Tatamu Cafe &amp; Gelato</title>
   <link rel="icon" type="image/png" href="<?= tatamu_url('assets/favicon.png') ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= tatamu_url('css/admin.css') ?>?v=<?= (int)filemtime(__DIR__ . '/css/admin.css') ?>">
 </head>
 <body>
@@ -20,7 +23,7 @@
   <main class="editor-page menu-editor-page">
     <header class="editor-top">
       <a class="muted small" href="index.php#menu">← Kembali ke daftar menu</a>
-      <img src="assets/logo-tatamu-horizontal.webp" alt="TATAMU" width="150" height="40">
+      <img src="assets/logo-tatamu-horizontal-espresso.webp" alt="TATAMU" width="150" height="40">
     </header>
     <section>
       <div class="page-head editor-page-head">

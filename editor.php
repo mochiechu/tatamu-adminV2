@@ -6,16 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="<?= tatamu_url('') ?>">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#edefdf">
+  <meta name="theme-color" content="#f7f3ec">
   <title>Editor Artikel — Tatamu Cafe &amp; Gelato</title>
   <link rel="icon" type="image/png" href="<?= tatamu_url('assets/favicon.png') ?>">
-  <link rel="stylesheet" href="<?= tatamu_url('css/admin.css') ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= tatamu_url('css/admin.css') ?>?v=<?= (int)filemtime(__DIR__ . '/css/admin.css') ?>">
 </head>
 <body>
   <main class="editor-page">
     <header class="editor-top">
       <a class="muted small" href="index.php#blog">← Kembali ke daftar artikel</a>
-      <img src="<?= tatamu_url('assets/logo-tatamu-horizontal.webp') ?>" alt="TATAMU" width="150" height="40">
+      <img src="<?= tatamu_url('assets/logo-tatamu-horizontal-espresso.webp') ?>" alt="TATAMU" width="150" height="40">
     </header>
     <p class="msg warn preview-banner" id="preview-banner" hidden>Supabase perlu dikonfigurasi agar artikel yang ditulis dapat disimpan dan tampil di situs publik.</p>
     <section class="editor-layout">
