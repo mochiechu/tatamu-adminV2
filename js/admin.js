@@ -14,12 +14,11 @@
     if (i > 0) return 'Ice ' + rp(i);
     return h > 0 ? rp(h) : null;
   };
-  const LOCAL_SITE = isLocal ? new URL('../', location.href).href.replace(/\/+$/, '') : '';
-  const SITE = (cfg.siteUrl && /^https?:\/\//i.test(cfg.siteUrl) ? cfg.siteUrl : LOCAL_SITE).replace(/\/+$/, '');
+  const SITE = new URL('https://tatamu-cafe-v2.vercel.app/');
   const urlArtikel = post => {
     const slug = String(post.slug || '').trim();
     if (!SITE || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return '';
-    const url = new URL('artikel.php', SITE + '/');
+    const url = new URL('artikel.php', SITE);
     url.searchParams.set('slug', slug);
     return url.href;
   };

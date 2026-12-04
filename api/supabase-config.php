@@ -17,7 +17,7 @@ if (is_file($localFile)) {
 }
 $url = getenv('SUPABASE_URL') ?: ($local['url'] ?? '');
 $key = getenv('SUPABASE_ANON_KEY') ?: ($local['anon_key'] ?? '');
-$site = getenv('SITE_URL') ?: ($local['site_url'] ?? '');
+$site = getenv('SITE_URL') ?: ($local['site_url'] ?? 'https://tatamu-cafe-v2.vercel.app');
 echo 'window.TATAMU_CONFIG = ' . json_encode([
     'url' => rtrim((string)$url, '/'),
     'anonKey' => (string)$key,
