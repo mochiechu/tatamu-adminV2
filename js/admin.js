@@ -21,16 +21,17 @@
   let sb = null;
   let menu = [], posts = [], settings = {}, menuCategories = [];
   let postCategories = [];
+  let postCategoryCounts = new Map();
   let postLimit = 10, postOffset = 0, postTotal = 0;
   let postAllTotal = 0, postPublishedTotal = 0, postCategory = '';
   let menuLoadError = '', postsLoadError = '';
-  let currentUserId = '', adminUsers = [], editingUserId = '', editingCategory = '';
+  let currentUserId = '', adminUsers = [], editingUserId = '', editingCategory = '', editingCategoryType = 'menu';
 
   function parseMenuCategories(raw) {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.some(category => typeof category !== 'string')) {
-      throw new Error('Format kategori tersimpan tidak valid.');
+      throw new Error('Format daftar kategori tersimpan tidak valid.');
     }
     return [...new Set(parsed.map(category => category.trim()).filter(Boolean))];
   }
@@ -176,8 +177,23 @@
       postAllTotal = posts.length;
       postPublishedTotal = posts.length;
       postTotal = posts.filter(post => !postCategory || post.kategori === postCategory).length;
-      postCategories = [...new Set(posts.map(post => String(post.kategori || '').trim()).filter(Boolean))]
-        .sort((a, b) => a.localeCompare(b, 'id'));
+      postCategoryCounts = new Map();
+      posts.forEach(post => {
+        const category = String(post.kategori || '').trim();
+        if (category) postCategoryCounts.set(category, (postCategoryCounts.get(category) || 0) + 1);
+      });
+      let savedPostCategories = [];
+      if (settings.post_categories) {
+        try {
+          savedPostCategories = parseMenuCategories(settings.post_categories);
+        } catch (error) {
+          toast('Daftar kategori blog tidak bisa dibaca: ' + pesan(error), true);
+        }
+      }
+      postCategories = [...new Set([
+        ...savedPostCategories,
+        ...posts.map(post => String(post.kategori || '').trim()).filter(Boolean),
+      ])].sort((a, b) => a.localeCompare(b, 'id'));
       let savedCategories = [];
       if (settings.menu_categories) {
         try {
@@ -215,12 +231,27 @@
     postsLoadError = p.error || allPostsCount.error || publishedPostsCount.error
       ? pesan(p.error || allPostsCount.error || publishedPostsCount.error)
       : '';
-    if (!categoriesResult.error && Array.isArray(categoriesResult.data)) {
-      postCategories = [...new Set(categoriesResult.data.map(post => String(post.kategori || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
-    } else {
-      postCategories = [...new Set(posts.map(post => String(post.kategori || '').trim()).filter(Boolean))];
-      if (categoriesResult.error) toast('Kategori artikel tidak bisa dimuat: ' + pesan(categoriesResult.error), true);
+    const categoryRows = !categoriesResult.error && Array.isArray(categoriesResult.data)
+      ? categoriesResult.data
+      : posts;
+    postCategoryCounts = new Map();
+    categoryRows.forEach(post => {
+      const category = String(post.kategori || '').trim();
+      if (category) postCategoryCounts.set(category, (postCategoryCounts.get(category) || 0) + 1);
+    });
+    if (categoriesResult.error) toast('Kategori artikel tidak bisa dimuat: ' + pesan(categoriesResult.error), true);
+    let savedPostCategories = [];
+    if (settings.post_categories) {
+      try {
+        savedPostCategories = parseMenuCategories(settings.post_categories);
+      } catch (error) {
+        toast('Daftar kategori blog tidak bisa dibaca: ' + pesan(error), true);
+      }
     }
+    postCategories = [...new Set([
+      ...savedPostCategories,
+      ...categoryRows.map(post => String(post.kategori || '').trim()).filter(Boolean),
+    ])].sort((a, b) => a.localeCompare(b, 'id'));
     if (!p.error && postOffset >= postTotal && postOffset > 0) {
       postOffset = Math.max(0, Math.ceil(postTotal / postLimit) - 1) * postLimit;
       return muatSemua();
@@ -250,46 +281,73 @@
   }
 
   // ── Menu ───────────────────────────────────────────────
-  function gambarKategori() {
-    const list = $('#menu-categories-list');
-    if (!menuCategories.length) {
-      list.innerHTML = '<div class="card empty"><p>Belum ada kategori menu.</p></div>';
+  function categoryForm(type) {
+    const prefix = type === 'blog' ? 'post-category' : 'category';
+    return {
+      name: $('#' + prefix + '-name'),
+      error: $('#' + prefix + '-error'),
+      title: $('#' + prefix + '-form-title'),
+      save: $('#' + prefix + '-save'),
+      cancel: $('#' + prefix + '-cancel'),
+    };
+  }
+  function categoryList(type) {
+    return type === 'blog' ? postCategories : menuCategories;
+  }
+  function gambarDaftarKategori(type) {
+    const isBlog = type === 'blog';
+    const categories = categoryList(type);
+    const list = $(isBlog ? '#post-categories-list' : '#menu-categories-list');
+    const noun = isBlog ? 'artikel' : 'menu';
+    if (!categories.length) {
+      list.innerHTML = `<div class="card empty"><p>Belum ada kategori ${noun}.</p></div>`;
       return;
     }
-    const counts = new Map();
-    menu.forEach(item => {
-      const cat = String(item.kategori || '').trim();
-      if (cat) counts.set(cat, (counts.get(cat) || 0) + 1);
-    });
-    list.innerHTML = menuCategories.map(cat => {
+    const counts = isBlog ? postCategoryCounts : new Map();
+    if (!isBlog) {
+      menu.forEach(item => {
+        const cat = String(item.kategori || '').trim();
+        if (cat) counts.set(cat, (counts.get(cat) || 0) + 1);
+      });
+    }
+    list.innerHTML = categories.map(cat => {
       const count = counts.get(cat) || 0;
       const actions = preview ? '' : `<div class="category-row-actions">
         <button type="button" class="icon-btn" data-cat-act="edit" aria-label="Ubah kategori ${esc(cat)}" title="Ubah nama kategori"><svg class="ico"><use href="#i-edit"/></svg></button>
         <button type="button" class="icon-btn danger" data-cat-act="delete" aria-label="Hapus kategori ${esc(cat)}" title="Hapus kategori"><svg class="ico"><use href="#i-trash"/></svg></button>
       </div>`;
-      return `<div class="category-row" data-category="${esc(cat)}">
-        <div class="category-row-main"><strong>${esc(cat)}</strong><small>${count} menu</small></div>
+      return `<div class="category-row" data-category-type="${type}" data-category="${esc(cat)}">
+        <div class="category-row-main"><strong>${esc(cat)}</strong><small>${count} ${noun}</small></div>
         ${actions}
       </div>`;
     }).join('');
   }
-
-  function editKategori(categoryName) {
-    editingCategory = categoryName;
-    $('#category-name').value = categoryName;
-    setErr($('#category-error'), '');
-    $('#category-form-title').textContent = 'Ubah kategori';
-    $('#category-save').textContent = 'Simpan perubahan';
-    $('#category-cancel').hidden = false;
-    $('#category-name').focus();
+  function gambarKategori() {
+    gambarDaftarKategori('menu');
+    gambarDaftarKategori('blog');
   }
-  function resetCategoryForm() {
-    editingCategory = '';
-    $('#category-name').value = '';
-    $('#category-form-title').textContent = 'Tambah kategori';
-    $('#category-save').textContent = 'Tambah kategori';
-    $('#category-cancel').hidden = true;
-    setErr($('#category-error'), '');
+
+  function editKategori(categoryName, type) {
+    if (editingCategory && editingCategoryType !== type) resetCategoryForm(editingCategoryType);
+    editingCategory = categoryName;
+    editingCategoryType = type;
+    const form = categoryForm(type);
+    form.name.value = categoryName;
+    setErr(form.error, '');
+    form.title.textContent = 'Ubah kategori';
+    form.save.textContent = 'Simpan perubahan';
+    form.cancel.hidden = false;
+    form.name.focus();
+  }
+  function resetCategoryForm(type) {
+    const formType = type || editingCategoryType;
+    const form = categoryForm(formType);
+    if (editingCategoryType === formType) editingCategory = '';
+    form.name.value = '';
+    form.title.textContent = formType === 'blog' ? 'Kategori blog' : 'Kategori menu';
+    form.save.textContent = 'Tambah kategori';
+    form.cancel.hidden = true;
+    setErr(form.error, '');
   }
 
   function gambarMenu() {
@@ -334,91 +392,131 @@
   });
   $('#menu-q').addEventListener('input', gambarMenu);
   $('#menu-cat').addEventListener('change', gambarMenu);
-  $('#menu-categories-list').addEventListener('click', async e => {
+  async function handleCategoryListClick(e, type) {
     if (preview) return;
-    const chip = e.target.closest('[data-category]');
+    const row = e.target.closest('[data-category-type="' + type + '"]');
     const act = e.target.closest('[data-cat-act]')?.dataset.catAct;
-    if (!chip || !act) return;
-    const categoryName = chip.dataset.category;
+    if (!row || !act) return;
+    const categoryName = row.dataset.category;
+    const isBlog = type === 'blog';
+    const noun = isBlog ? 'artikel' : 'menu';
     if (act === 'edit') {
-      editKategori(categoryName);
+      editKategori(categoryName, type);
       return;
     }
-    if (act === 'delete') {
-      const usedCount = menu.filter(item => String(item.kategori || '').trim() === categoryName).length;
-      if (usedCount > 0) {
-        toast(`Kategori "${categoryName}" masih dipakai ${usedCount} menu. Ubah atau hapus menu tersebut lebih dulu.`, true);
-        return;
-      }
-      if (!confirm('Hapus kategori "' + categoryName + '"?')) return;
-      const nextCategories = menuCategories.filter(cat => cat !== categoryName);
-      try {
-        const { error } = await sb.from('settings').upsert({
-          key: 'menu_categories',
-          value: JSON.stringify(nextCategories),
-        });
-        if (error) throw error;
-        menuCategories = nextCategories;
-        settings.menu_categories = JSON.stringify(nextCategories);
-        if ($('#menu-cat').value === categoryName) $('#menu-cat').value = 'Semua';
-        if (editingCategory === categoryName) resetCategoryForm();
-        toast('Kategori dihapus.');
-        gambarMenu(); gambarKategori();
-      } catch (error) {
-        toast(pesan(error), true);
-      }
-    }
-  });
-  $('#category-cancel').addEventListener('click', resetCategoryForm);
-  $('#form-category').addEventListener('submit', async e => {
-    e.preventDefault();
-    const name = $('#category-name').value.trim();
-    if (!name) return setErr($('#category-error'), 'Nama kategori wajib diisi.');
-    if (name.length > 40) return setErr($('#category-error'), 'Nama kategori maksimal 40 karakter.');
-    if (preview) return setErr($('#category-error'), 'Pengelolaan kategori memerlukan koneksi Supabase.');
-    if (editingCategory && name === editingCategory) {
-      resetCategoryForm();
+    if (act !== 'delete') return;
+    const usedCount = isBlog
+      ? postCategoryCounts.get(categoryName) || 0
+      : menu.filter(item => String(item.kategori || '').trim() === categoryName).length;
+    if (usedCount > 0) {
+      toast(`Kategori "${categoryName}" masih dipakai ${usedCount} ${noun}. Ubah kategori ${noun} tersebut lebih dulu.`, true);
       return;
     }
-    const duplicate = menuCategories.some(category =>
-      category.toLowerCase() === name.toLowerCase()
-      && (!editingCategory || category.toLowerCase() !== editingCategory.toLowerCase()));
-    if (duplicate) {
-      return setErr($('#category-error'), 'Kategori tersebut sudah ada.');
-    }
-    const button = $('#category-save');
-    const wasEditing = !!editingCategory;
-    const nextCategories = editingCategory
-      ? [...new Set(menuCategories.map(category => (category === editingCategory ? name : category)))]
-      : [...menuCategories, name];
-    button.disabled = true;
-    setErr($('#category-error'), '');
+    if (!confirm('Hapus kategori "' + categoryName + '"?')) return;
+    const nextCategories = categoryList(type).filter(category => category !== categoryName);
+    const settingKey = isBlog ? 'post_categories' : 'menu_categories';
     try {
-      if (editingCategory && menu.some(item => String(item.kategori || '').trim() === editingCategory)) {
-        const { error: updateMenuError } = await sb.from('menu_items').update({ kategori: name }).eq('kategori', editingCategory);
-        if (updateMenuError) throw updateMenuError;
-        menu.forEach(item => {
-          if (String(item.kategori || '').trim() === editingCategory) item.kategori = name;
-        });
-      }
       const { error } = await sb.from('settings').upsert({
-        key: 'menu_categories',
+        key: settingKey,
         value: JSON.stringify(nextCategories),
       });
       if (error) throw error;
-      menuCategories = nextCategories;
-      settings.menu_categories = JSON.stringify(nextCategories);
-      if (editingCategory && $('#menu-cat').value === editingCategory) $('#menu-cat').value = name;
-      resetCategoryForm();
-      toast(wasEditing ? 'Kategori diperbarui.' : 'Kategori ditambahkan.');
-      gambarRingkasan();
-      gambarMenu(); gambarKategori();
+      if (isBlog) {
+        postCategories = nextCategories;
+        settings.post_categories = JSON.stringify(nextCategories);
+        if (postCategory === categoryName) {
+          postCategory = '';
+          postOffset = 0;
+        }
+      } else {
+        menuCategories = nextCategories;
+        settings.menu_categories = JSON.stringify(nextCategories);
+        if ($('#menu-cat').value === categoryName) $('#menu-cat').value = 'Semua';
+      }
+      if (editingCategoryType === type && editingCategory === categoryName) resetCategoryForm(type);
+      toast('Kategori dihapus.');
+      if (isBlog) gambarPosts();
+      else gambarMenu();
+      gambarKategori();
     } catch (error) {
-      setErr($('#category-error'), pesan(error));
-    } finally {
-      button.disabled = false;
+      toast(pesan(error), true);
     }
-  });
+  }
+  $('#menu-categories-list').addEventListener('click', e => handleCategoryListClick(e, 'menu'));
+  $('#post-categories-list').addEventListener('click', e => handleCategoryListClick(e, 'blog'));
+
+  function bindCategoryForm(type) {
+    const form = categoryForm(type);
+    const formElement = $('#form-' + (type === 'blog' ? 'post-category' : 'category'));
+    form.cancel.addEventListener('click', () => resetCategoryForm(type));
+    formElement.addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = form.name.value.trim();
+      if (!name) return setErr(form.error, 'Nama kategori wajib diisi.');
+      if (name.length > 40) return setErr(form.error, 'Nama kategori maksimal 40 karakter.');
+      if (preview) return setErr(form.error, 'Pengelolaan kategori memerlukan koneksi Supabase.');
+      const wasEditing = editingCategoryType === type && !!editingCategory;
+      const oldCategory = wasEditing ? editingCategory : '';
+      if (wasEditing && name === oldCategory) {
+        resetCategoryForm(type);
+        return;
+      }
+      const categories = categoryList(type);
+      const duplicate = categories.some(category =>
+        category.toLowerCase() === name.toLowerCase()
+        && (!wasEditing || category.toLowerCase() !== oldCategory.toLowerCase()));
+      if (duplicate) return setErr(form.error, 'Kategori tersebut sudah ada.');
+      const nextCategories = wasEditing
+        ? [...new Set(categories.map(category => category === oldCategory ? name : category))]
+        : [...categories, name];
+      const isBlog = type === 'blog';
+      const settingKey = isBlog ? 'post_categories' : 'menu_categories';
+      form.save.disabled = true;
+      setErr(form.error, '');
+      try {
+        if (wasEditing && isBlog && (postCategoryCounts.get(oldCategory) || 0) > 0) {
+          const { error } = await sb.from('posts').update({ kategori: name }).eq('kategori', oldCategory);
+          if (error) throw error;
+          posts.forEach(post => {
+            if (String(post.kategori || '').trim() === oldCategory) post.kategori = name;
+          });
+          postCategoryCounts.set(name, (postCategoryCounts.get(name) || 0) + postCategoryCounts.get(oldCategory));
+          postCategoryCounts.delete(oldCategory);
+        } else if (wasEditing && menu.some(item => String(item.kategori || '').trim() === oldCategory)) {
+          const { error } = await sb.from('menu_items').update({ kategori: name }).eq('kategori', oldCategory);
+          if (error) throw error;
+          menu.forEach(item => {
+            if (String(item.kategori || '').trim() === oldCategory) item.kategori = name;
+          });
+        }
+        const { error } = await sb.from('settings').upsert({
+          key: settingKey,
+          value: JSON.stringify(nextCategories),
+        });
+        if (error) throw error;
+        if (isBlog) {
+          postCategories = nextCategories;
+          settings.post_categories = JSON.stringify(nextCategories);
+          if (wasEditing && postCategory === oldCategory) postCategory = name;
+        } else {
+          menuCategories = nextCategories;
+          settings.menu_categories = JSON.stringify(nextCategories);
+          if (wasEditing && $('#menu-cat').value === oldCategory) $('#menu-cat').value = name;
+        }
+        resetCategoryForm(type);
+        toast(wasEditing ? 'Kategori diperbarui.' : 'Kategori ditambahkan.');
+        if (isBlog) gambarPosts();
+        else gambarMenu();
+        gambarKategori();
+      } catch (error) {
+        setErr(form.error, pesan(error));
+      } finally {
+        form.save.disabled = false;
+      }
+    });
+  }
+  bindCategoryForm('menu');
+  bindCategoryForm('blog');
 
   $('#menu-list').addEventListener('click', async e => {
     if (preview) return;
@@ -647,6 +745,7 @@
       $('#btn-logout').hidden = true;
       ['#btn-menu-new', '#btn-post-new'].forEach(s => { $(s).disabled = true; });
       $('#form-category').querySelectorAll('input, button').forEach(el => { el.disabled = true; });
+      $('#form-post-category').querySelectorAll('input, button').forEach(el => { el.disabled = true; });
       $$('#form-settings input, #form-settings button')
         .forEach(el => { el.disabled = true; });
       tampilkan('app');

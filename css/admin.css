@@ -146,7 +146,8 @@ h3 { font: 600 1.15rem/1.25 var(--serif); }
 .post-pagination span { min-width: 120px; color: var(--muted); font-size: .85rem; text-align: center; }
 
 /* ---------- Daftar menu ---------- */
-.category-manager { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+.category-managers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; }
+.category-manager { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; min-width: 0; }
 .category-form { display: grid; gap: 16px; }
 .category-form h2, .category-list-wrap h2 { font-size: 1.2rem; }
 .category-form-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -273,6 +274,7 @@ dialog::backdrop { background: rgba(42, 31, 26, .6); -webkit-backdrop-filter: bl
   .side-user { display: none; }
   .side-foot .lbl { display: none; }
   .user-admin-layout { grid-template-columns: 1fr; }
+  .category-managers { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .main { padding: 20px 14px 32px; }

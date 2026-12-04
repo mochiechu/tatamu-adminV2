@@ -90,21 +90,38 @@
 
       <section id="p-kategori" hidden>
         <div class="page-head">
-          <div><h1>Kategori menu</h1><p>Tambah, ubah, dan hapus kategori menu di sini.</p></div>
+          <div><h1>Kategori</h1><p>Tambah, ubah, dan hapus kategori menu maupun artikel blog.</p></div>
         </div>
-        <div class="category-manager">
-          <form class="card category-form" id="form-category" novalidate>
-            <h2 id="category-form-title">Tambah kategori</h2>
-            <label class="field"><span>Nama kategori</span><input type="text" id="category-name" required maxlength="40" placeholder="Contoh: Minuman"></label>
-            <p class="msg err" id="category-error" role="alert" hidden></p>
-            <div class="category-form-actions">
-              <button class="btn ghost" type="button" id="category-cancel" hidden>Batal ubah</button>
-              <button class="btn" type="submit" id="category-save">Tambah kategori</button>
+        <div class="category-managers">
+          <div class="category-manager">
+            <form class="card category-form" id="form-category" novalidate>
+              <h2 id="category-form-title">Kategori menu</h2>
+              <label class="field"><span>Nama kategori menu</span><input type="text" id="category-name" required maxlength="40" placeholder="Contoh: Minuman"></label>
+              <p class="msg err" id="category-error" role="alert" hidden></p>
+              <div class="category-form-actions">
+                <button class="btn ghost" type="button" id="category-cancel" hidden>Batal ubah</button>
+                <button class="btn" type="submit" id="category-save">Tambah kategori</button>
+              </div>
+            </form>
+            <div class="category-list-wrap">
+              <h2>Daftar kategori menu</h2>
+              <div class="category-list" id="menu-categories-list"></div>
             </div>
-          </form>
-          <div class="category-list-wrap">
-            <h2>Daftar kategori</h2>
-            <div class="category-list" id="menu-categories-list"></div>
+          </div>
+          <div class="category-manager">
+            <form class="card category-form" id="form-post-category" novalidate>
+              <h2 id="post-category-form-title">Kategori blog</h2>
+              <label class="field"><span>Nama kategori blog</span><input type="text" id="post-category-name" required maxlength="40" placeholder="Contoh: Cerita"></label>
+              <p class="msg err" id="post-category-error" role="alert" hidden></p>
+              <div class="category-form-actions">
+                <button class="btn ghost" type="button" id="post-category-cancel" hidden>Batal ubah</button>
+                <button class="btn" type="submit" id="post-category-save">Tambah kategori</button>
+              </div>
+            </form>
+            <div class="category-list-wrap">
+              <h2>Daftar kategori blog</h2>
+              <div class="category-list" id="post-categories-list"></div>
+            </div>
           </div>
         </div>
       </section>

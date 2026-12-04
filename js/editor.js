@@ -178,12 +178,33 @@
     supabase.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT') location.replace('login.php');
     });
-    const { data: postCatRows } = await supabase.from('posts').select('kategori');
+    const [postCategoriesResult, savedCategoriesResult] = await Promise.all([
+      supabase.from('posts').select('kategori'),
+      supabase.from('settings').select('value').eq('key', 'post_categories').maybeSingle(),
+    ]);
+    const categoryErrors = [postCategoriesResult.error, savedCategoriesResult.error].filter(Boolean);
+    if (categoryErrors.length) {
+      toast('Daftar kategori blog tidak bisa dimuat: ' + categoryErrors.map(errorMessage).join('; '), true);
+    }
+    let savedPostCategories = [];
+    if (savedCategoriesResult.data && savedCategoriesResult.data.value) {
+      try {
+        const parsed = JSON.parse(savedCategoriesResult.data.value);
+        if (!Array.isArray(parsed) || parsed.some(category => typeof category !== 'string')) {
+          throw new Error('Format kategori tersimpan tidak valid.');
+        }
+        savedPostCategories = parsed.map(category => category.trim()).filter(Boolean);
+      } catch (error) {
+        toast('Daftar kategori blog tidak bisa dibaca: ' + errorMessage(error), true);
+      }
+    }
+    const postCatRows = postCategoriesResult.data || [];
     if (Array.isArray(postCatRows)) {
       const list = $('#pkat-list');
       const existing = new Set([...list.options].map(option => option.value.toLowerCase()));
-      postCatRows.forEach(item => {
-        const cat = String(item.kategori || '').trim();
+      const availableCategories = [...savedPostCategories, ...postCatRows.map(item => String(item.kategori || '').trim())]
+        .map(category => String(category).trim());
+      availableCategories.forEach(cat => {
         if (cat && !existing.has(cat.toLowerCase())) {
           existing.add(cat.toLowerCase());
           const option = document.createElement('option');
