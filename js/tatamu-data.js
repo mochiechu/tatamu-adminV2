@@ -20,7 +20,7 @@
   window.tatamuEsc = esc;
 
   const FONT_FAMILIES = ['Young Serif', 'Hanken Grotesk', 'Georgia', 'Arial', 'Times New Roman', 'Verdana', 'Courier New'];
-  const SAFE_TAGS = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'A', 'SPAN', 'FONT']);
+  const SAFE_TAGS = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'SUB', 'SUP', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'A', 'SPAN', 'FONT', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
   const DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH']);
 
   function copySafeStyle(source, target) {
@@ -52,6 +52,21 @@
       }
       const result = document.createElement(tag.toLowerCase());
       copySafeStyle(node, result);
+      if (node.tagName === 'HR') {
+        result.style.border = '0';
+        result.style.borderTop = '1px solid #d4c8b8';
+        result.style.margin = '20px 0';
+      }
+      if (node.tagName === 'TABLE') {
+        result.style.width = '100%';
+        result.style.borderCollapse = 'collapse';
+        result.style.margin = '16px 0';
+      }
+      if (node.tagName === 'TH' || node.tagName === 'TD') {
+        result.style.border = '1px solid #d4c8b8';
+        result.style.padding = '8px';
+        if (node.tagName === 'TH') result.style.textAlign = 'left';
+      }
       if (node.tagName === 'FONT') {
         const family = (node.getAttribute('face') || '').replace(/["']/g, '').trim();
         const color = node.getAttribute('color') || '';

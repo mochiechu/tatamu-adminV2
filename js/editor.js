@@ -87,6 +87,13 @@
       savedRange = selection.getRangeAt(0).cloneRange();
     }
   }
+  function syncToolbarState() {
+    const selection = window.getSelection();
+    const inEditor = selection && selection.rangeCount && editor.contains(selection.anchorNode);
+    $$('[data-command-state]').forEach(button => {
+      button.setAttribute('aria-pressed', String(!!inEditor && document.queryCommandState(button.dataset.commandState)));
+    });
+  }
   function restoreSelection() {
     editor.focus();
     if (!savedRange) return;
@@ -170,7 +177,10 @@
     fillForm(row);
   }
 
-  document.addEventListener('selectionchange', rememberSelection);
+  document.addEventListener('selectionchange', () => {
+    rememberSelection();
+    syncToolbarState();
+  });
   $('#p-judul').addEventListener('input', () => {
     if (!slugManual) $('#p-slug').value = slugify($('#p-judul').value);
   });
@@ -215,6 +225,30 @@
     if (!/^(https?:\/\/|mailto:)/i.test(url)) return toast('Tautan harus menggunakan https://, http://, atau mailto:.', true);
     restoreSelection();
     document.execCommand('createLink', false, url);
+    rememberSelection();
+    if (!$('#post-preview').hidden) updatePreview();
+  });
+  $('#insert-table').addEventListener('click', () => {
+    const rowsText = prompt('Jumlah baris tabel (1–20):');
+    if (rowsText === null) return;
+    const columnsText = prompt('Jumlah kolom tabel (1–10):');
+    if (columnsText === null) return;
+    const rows = Number(rowsText);
+    const columns = Number(columnsText);
+    if (!Number.isInteger(rows) || rows < 1 || rows > 20 || !Number.isInteger(columns) || columns < 1 || columns > 10) {
+      return toast('Tabel harus berisi 1–20 baris dan 1–10 kolom.', true);
+    }
+    let table = '<table><thead><tr>';
+    for (let column = 0; column < columns; column++) table += '<th>Judul</th>';
+    table += '</tr></thead><tbody>';
+    for (let row = 1; row < rows; row++) {
+      table += '<tr>';
+      for (let column = 0; column < columns; column++) table += '<td><br></td>';
+      table += '</tr>';
+    }
+    table += '</tbody></table>';
+    restoreSelection();
+    document.execCommand('insertHTML', false, table);
     rememberSelection();
     if (!$('#post-preview').hidden) updatePreview();
   });

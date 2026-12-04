@@ -46,24 +46,44 @@
         <div class="field">
           <span>Isi artikel</span>
           <div class="rich-toolbar" role="toolbar" aria-label="Format tulisan">
-            <label class="field toolbar-select"><span>Jenis tulisan</span><select id="font-family"><option value="">Font</option><option>Hanken Grotesk</option><option>Young Serif</option><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select></label>
-            <label class="field toolbar-select"><span>Ukuran</span><select id="font-size"><option value="">Ukuran</option><option value="10px">10</option><option value="12px">12</option><option value="14px">14</option><option value="16px">16</option><option value="18px">18</option><option value="20px">20</option><option value="24px">24</option><option value="28px">28</option><option value="32px">32</option><option value="36px">36</option><option value="48px">48</option><option value="64px">64</option><option value="72px">72</option></select></label>
-            <button type="button" data-command="bold" aria-label="Tebal"><b>B</b></button>
-            <button type="button" data-command="italic" aria-label="Miring"><i>I</i></button>
-            <button type="button" data-command="underline" aria-label="Garis bawah"><u>U</u></button>
-            <button type="button" data-command="strikeThrough" aria-label="Coret"><s>S</s></button>
-            <label class="color-tool" title="Warna teks">Teks <input type="color" id="font-color" value="#2a1f1a" aria-label="Warna teks"></label>
-            <label class="color-tool" title="Warna sorot">Sorot <input type="color" id="highlight-color" value="#f6efd9" aria-label="Warna sorot"></label>
-            <select id="block-format" aria-label="Gaya paragraf"><option value="p">Paragraf</option><option value="h2">Judul besar</option><option value="h3">Subjudul</option><option value="h4">Subjudul kecil</option><option value="blockquote">Kutipan</option></select>
-            <button type="button" data-command="insertUnorderedList" aria-label="Daftar titik">• Daftar</button>
-            <button type="button" data-command="insertOrderedList" aria-label="Daftar angka">1. Daftar</button>
-            <button type="button" data-command="justifyLeft" aria-label="Rata kiri">Kiri</button>
-            <button type="button" data-command="justifyCenter" aria-label="Rata tengah">Tengah</button>
-            <button type="button" data-command="justifyRight" aria-label="Rata kanan">Kanan</button>
-            <button type="button" data-command="justifyFull" aria-label="Rata penuh">Rata penuh</button>
-            <button type="button" id="insert-link">Tambah tautan</button>
-            <button type="button" data-command="unlink">Hapus tautan</button>
-            <button type="button" data-command="removeFormat">Hapus format</button>
+            <div class="toolbar-group" aria-label="Font dan ukuran">
+              <label class="field toolbar-select toolbar-font-family"><span>Jenis tulisan</span><select id="font-family"><option value="">Font</option><option>Hanken Grotesk</option><option>Young Serif</option><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select></label>
+              <label class="field toolbar-select toolbar-font-size"><span>Ukuran</span><select id="font-size"><option value="">Ukuran</option><option value="10px">10</option><option value="12px">12</option><option value="14px">14</option><option value="16px">16</option><option value="18px">18</option><option value="20px">20</option><option value="24px">24</option><option value="28px">28</option><option value="32px">32</option><option value="36px">36</option><option value="48px">48</option><option value="64px">64</option><option value="72px">72</option></select></label>
+            </div>
+            <div class="toolbar-group" aria-label="Format teks">
+              <button type="button" data-command="bold" data-command-state="bold" aria-label="Tebal" title="Tebal (Ctrl+B)" aria-pressed="false"><b>B</b></button>
+              <button type="button" data-command="italic" data-command-state="italic" aria-label="Miring" title="Miring (Ctrl+I)" aria-pressed="false"><i>I</i></button>
+              <button type="button" data-command="underline" data-command-state="underline" aria-label="Garis bawah" title="Garis bawah (Ctrl+U)" aria-pressed="false"><u>U</u></button>
+              <button type="button" data-command="strikeThrough" data-command-state="strikeThrough" aria-label="Coret" title="Coret" aria-pressed="false"><s>S</s></button>
+              <button type="button" data-command="subscript" data-command-state="subscript" aria-label="Subskrip" title="Subskrip" aria-pressed="false">x<sub>2</sub></button>
+              <button type="button" data-command="superscript" data-command-state="superscript" aria-label="Superskrip" title="Superskrip" aria-pressed="false">x<sup>2</sup></button>
+            </div>
+            <div class="toolbar-group" aria-label="Warna teks">
+              <label class="color-tool" title="Warna teks">Teks <input type="color" id="font-color" value="#2a1f1a" aria-label="Warna teks"></label>
+              <label class="color-tool" title="Warna sorot">Sorot <input type="color" id="highlight-color" value="#f6efd9" aria-label="Warna sorot"></label>
+            </div>
+            <div class="toolbar-group" aria-label="Gaya paragraf">
+              <label class="field toolbar-select toolbar-block-style"><span>Gaya paragraf</span><select id="block-format"><option value="p">Paragraf</option><option value="h1">Judul 1</option><option value="h2">Judul 2</option><option value="h3">Judul 3</option><option value="h4">Judul 4</option><option value="blockquote">Kutipan</option></select></label>
+              <button type="button" data-command="insertHorizontalRule" aria-label="Sisipkan garis horizontal" title="Sisipkan garis horizontal">Garis</button>
+            </div>
+            <div class="toolbar-group" aria-label="Daftar dan perataan">
+              <button type="button" data-command="insertUnorderedList" data-command-state="insertUnorderedList" aria-label="Daftar berpoin" title="Daftar berpoin" aria-pressed="false">• Daftar</button>
+              <button type="button" data-command="insertOrderedList" data-command-state="insertOrderedList" aria-label="Daftar bernomor" title="Daftar bernomor" aria-pressed="false">1. Daftar</button>
+              <button type="button" data-command="outdent" aria-label="Kurangi inden" title="Kurangi inden">Kurangi inden</button>
+              <button type="button" data-command="indent" aria-label="Tambah inden" title="Tambah inden">Tambah inden</button>
+              <button type="button" data-command="justifyLeft" data-command-state="justifyLeft" aria-label="Rata kiri" title="Rata kiri" aria-pressed="false">Kiri</button>
+              <button type="button" data-command="justifyCenter" data-command-state="justifyCenter" aria-label="Rata tengah" title="Rata tengah" aria-pressed="false">Tengah</button>
+              <button type="button" data-command="justifyRight" data-command-state="justifyRight" aria-label="Rata kanan" title="Rata kanan" aria-pressed="false">Kanan</button>
+              <button type="button" data-command="justifyFull" data-command-state="justifyFull" aria-label="Rata penuh" title="Rata penuh" aria-pressed="false">Rata penuh</button>
+            </div>
+            <div class="toolbar-group" aria-label="Sisipkan dan edit">
+              <button type="button" id="insert-link" title="Tambahkan tautan ke teks yang dipilih">Tambah tautan</button>
+              <button type="button" data-command="unlink" aria-label="Hapus tautan" title="Hapus tautan">Hapus tautan</button>
+              <button type="button" id="insert-table" title="Sisipkan tabel">Sisipkan tabel</button>
+              <button type="button" data-command="undo" aria-label="Urungkan" title="Urungkan (Ctrl+Z)">Urungkan</button>
+              <button type="button" data-command="redo" aria-label="Ulangi" title="Ulangi (Ctrl+Y)">Ulangi</button>
+              <button type="button" data-command="removeFormat" aria-label="Hapus format" title="Hapus format">Hapus format</button>
+            </div>
           </div>
           <div class="rich-editor" id="post-content" contenteditable="true" role="textbox" aria-label="Isi artikel" aria-multiline="true" data-placeholder="Mulai tulis artikel di sini..."></div>
           <small>Pilih teks lalu gunakan toolbar. Format yang dipilih akan terlihat di pratinjau dan artikel.</small>
