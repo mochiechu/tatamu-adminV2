@@ -51,8 +51,12 @@ Artikel yang ditulis dari admin disimpan ke tabel Supabase `posts`, yang juga di
 Hanya artikel dengan status Terbit yang tampil di Blog, halaman artikel, dan ringkasan Blog beranda.
 Draf hanya terlihat di admin.
 
-Editor artikel memiliki pilihan font dan ukuran, warna teks/sorotan, tebal/miring/garis bawah/coret,
-judul, perataan, daftar, tautan, foto sampul, pratinjau, draf, dan terbitkan.
+Editor artikel memakai TinyMCE 8.11.1 yang dibundel lokal dengan lisensi GPLv2+. Toolbar mendukung
+heading, pemformatan teks, alignment, daftar, tautan, gambar, tabel, undo/redo, serta pengeditan
+langsung. Isi artikel disimpan sebagai HTML yang disanitasi; gambar isi artikel dikecilkan ke WebP
+dan diunggah ke bucket Supabase `tatamu`. Distribusi TinyMCE dan lisensinya ada di `assets/tinymce/`;
+pastikan distribusi aplikasi mematuhi GPLv2+ TinyMCE.
+Foto sampul, pratinjau, draf, dan terbitkan tetap tersedia.
 Daftar Blog admin dapat difilter berdasarkan kategori dan memakai limit/offset untuk berpindah halaman.
 Kategori yang dipilih di editor tampil sebagai filter di halaman Blog publik.
 Di Menu, tombol Tambah kategori menyimpan kategori baru agar bisa dipilih saat membuat menu.

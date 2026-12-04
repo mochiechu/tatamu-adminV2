@@ -20,12 +20,13 @@
   window.tatamuEsc = esc;
 
   const FONT_FAMILIES = ['Young Serif', 'Hanken Grotesk', 'Georgia', 'Arial', 'Times New Roman', 'Verdana', 'Courier New'];
-  const SAFE_TAGS = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'SUB', 'SUP', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'A', 'SPAN', 'FONT', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
+  const SAFE_TAGS = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'SUB', 'SUP', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'A', 'SPAN', 'FONT', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'IMG']);
   const DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH']);
 
   function copySafeStyle(source, target) {
     const family = source.style.fontFamily.replace(/["']/g, '').trim();
-    if (FONT_FAMILIES.includes(family)) target.style.fontFamily = family;
+    const primaryFamily = family.split(',')[0].trim();
+    if (FONT_FAMILIES.includes(primaryFamily)) target.style.fontFamily = primaryFamily;
     const size = source.style.fontSize;
     if (/^(8|9|1[0-9]|[2-6][0-9]|7[0-2])px$/.test(size)) target.style.fontSize = size;
     ['color', 'backgroundColor'].forEach(property => {
@@ -66,6 +67,26 @@
         result.style.border = '1px solid #d4c8b8';
         result.style.padding = '8px';
         if (node.tagName === 'TH') result.style.textAlign = 'left';
+        ['colspan', 'rowspan'].forEach(attribute => {
+          const value = node.getAttribute(attribute) || '';
+          if (/^[1-9]\d?$/.test(value) && Number(value) <= 20) result.setAttribute(attribute, value);
+        });
+      }
+      if (node.tagName === 'IMG') {
+        const src = node.getAttribute('src') || '';
+        if (!/^(https?:\/\/|\/(?!\/)|\.{1,2}\/)/i.test(src)) return document.createDocumentFragment();
+        result.setAttribute('src', src);
+        result.setAttribute('alt', node.getAttribute('alt') || '');
+        const title = node.getAttribute('title');
+        if (title) result.setAttribute('title', title);
+        ['width', 'height'].forEach(attribute => {
+          const value = node.getAttribute(attribute) || '';
+          if (/^[1-9]\d{0,3}$/.test(value) && Number(value) <= 4000) result.setAttribute(attribute, value);
+          const styleValue = node.style[attribute];
+          if (/^(?:[1-9]\d{0,3}px|(?:100|[1-9]?\d)%|auto)$/i.test(styleValue)) result.style[attribute] = styleValue;
+        });
+        result.style.maxWidth = '100%';
+        if (!result.style.height) result.style.height = 'auto';
       }
       if (node.tagName === 'FONT') {
         const family = (node.getAttribute('face') || '').replace(/["']/g, '').trim();

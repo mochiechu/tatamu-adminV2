@@ -1,13 +1,12 @@
 (function () {
   const cfg = window.TATAMU_CONFIG || {};
   const $ = selector => document.querySelector(selector);
-  const $$ = selector => [...document.querySelectorAll(selector)];
   const local = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
   const configured = !!(cfg.url && cfg.anonKey && !/YOUR-PROJECT|YOUR_SUPABASE|PLACEHOLDER/i.test(cfg.url + ' ' + cfg.anonKey));
   const preview = local && (!configured || !window.supabase);
-  const editor = $('#post-content');
+  const editorElement = $('#post-content');
   const postId = new URLSearchParams(location.search).get('id');
-  let supabase = null, post = null, coverPhoto = '', savedRange = null, toastTimer, slugManual = false;
+  let supabase = null, richEditor = null, post = null, coverPhoto = '', toastTimer, slugManual = false;
 
   function showError(text) {
     $('#p-err').textContent = text || '';
@@ -76,58 +75,80 @@
     $('#p-terbit').checked = data ? !!data.terbit : false;
     coverPhoto = data ? data.foto || '' : '';
     const content = data ? String(data.isi || '') : '';
-    editor.innerHTML = content.trim().startsWith('<')
+    richEditor.setContent(content.trim().startsWith('<')
       ? window.tatamuSanitizeArticleHtml(content)
-      : window.tatamuPostEditorHtml(content);
+      : window.tatamuPostEditorHtml(content));
     renderCover();
   }
-  function rememberSelection() {
-    const selection = window.getSelection();
-    if (selection && selection.rangeCount && editor.contains(selection.anchorNode)) {
-      savedRange = selection.getRangeAt(0).cloneRange();
-    }
-  }
-  function syncToolbarState() {
-    const selection = window.getSelection();
-    const inEditor = selection && selection.rangeCount && editor.contains(selection.anchorNode);
-    $$('[data-command-state]').forEach(button => {
-      button.setAttribute('aria-pressed', String(!!inEditor && document.queryCommandState(button.dataset.commandState)));
-    });
-  }
-  function restoreSelection() {
-    editor.focus();
-    if (!savedRange) return;
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(savedRange);
-  }
-  function wrapSelection(styleName, value) {
-    restoreSelection();
-    const selection = window.getSelection();
-    if (!selection || !selection.rangeCount || selection.isCollapsed || !editor.contains(selection.anchorNode)) {
-      toast('Pilih teks terlebih dahulu untuk mengubah font, ukuran, atau warna.', true);
-      return;
-    }
-    const range = selection.getRangeAt(0);
-    const span = document.createElement('span');
-    span.style[styleName] = value;
-    try { range.surroundContents(span); }
-    catch (error) {
-      span.appendChild(range.extractContents());
-      range.insertNode(span);
-    }
-    selection.removeAllRanges();
-    const next = document.createRange();
-    next.selectNodeContents(span);
-    selection.addRange(next);
-    savedRange = next.cloneRange();
-  }
   function updatePreview() {
+    if (!richEditor) return;
     $('#post-preview').innerHTML = window.tatamuRenderPost({
       judul: $('#p-judul').value || 'Judul artikel',
       kategori: $('#p-kategori').value,
       menit_baca: $('#p-menit').value,
-      isi: editor.innerHTML,
+      isi: richEditor.getContent(),
+    });
+  }
+  async function uploadArticleImage(file, progress) {
+    if (!supabase) throw new Error('Sesi Supabase belum siap untuk mengunggah gambar.');
+    const blob = await shrinkImage(file, 1600);
+    if (progress) progress(35);
+    const path = 'foto/artikel-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.webp';
+    const { error } = await supabase.storage.from('tatamu').upload(path, blob, {
+      contentType: 'image/webp',
+      cacheControl: '31536000',
+    });
+    if (error) throw error;
+    if (progress) progress(100);
+    return supabase.storage.from('tatamu').getPublicUrl(path).data.publicUrl;
+  }
+  function initializeRichEditor() {
+    if (!window.tinymce) throw new Error('TinyMCE tidak berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.');
+    return window.tinymce.init({
+      selector: '#post-content',
+      license_key: 'gpl',
+      plugins: 'lists link image table wordcount',
+      toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough subscript superscript | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image table hr | removeformat',
+      toolbar_mode: 'sliding',
+      menubar: false,
+      branding: false,
+      promotion: false,
+      height: 480,
+      min_height: 380,
+      resize: true,
+      statusbar: true,
+      elementpath: false,
+      automatic_uploads: true,
+      image_title: true,
+      image_caption: false,
+      images_file_types: 'jpg,jpeg,png,gif,webp',
+      file_picker_types: 'image',
+      images_upload_handler: (blobInfo, progress) => uploadArticleImage(blobInfo.blob(), progress),
+      file_picker_callback: (callback, value, meta) => {
+        if (meta.filetype !== 'image') return;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/jpeg,image/png,image/gif,image/webp';
+        input.addEventListener('change', async () => {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          try {
+            const url = await uploadArticleImage(file);
+            callback(url, { alt: file.name.replace(/\.[^.]+$/, '') });
+          } catch (error) {
+            toast('Gambar gagal diunggah: ' + errorMessage(error), true);
+          }
+        });
+        input.click();
+      },
+      font_family_formats: 'Arial=Arial,Helvetica,sans-serif;Georgia=Georgia,serif;Times New Roman=Times New Roman,serif;Verdana=Verdana,sans-serif;Courier New=Courier New,monospace',
+      font_size_formats: '10px 12px 14px 16px 18px 20px 24px 28px 32px 36px 48px 64px 72px',
+      content_style: 'body { font-family: Arial, sans-serif; font-size: 16px; line-height: 1.65; color: #342b25; } img { max-width: 100%; height: auto; } table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #d4c8b8; padding: 8px; }',
+      setup: instance => {
+        instance.on('input change undo redo', () => {
+          if (!$('#post-preview').hidden) updatePreview();
+        });
+      },
     });
   }
   async function loadEditor() {
@@ -136,7 +157,8 @@
       $('#preview-banner').hidden = false;
       $('#editor-title').textContent = 'Supabase belum dikonfigurasi';
       $('#form-post').querySelectorAll('input, select, button').forEach(element => { element.disabled = true; });
-      editor.contentEditable = 'false';
+      editorElement.disabled = true;
+      richEditor.mode.set('readonly');
       return;
     }
     if (!configured || !window.supabase) {
@@ -177,84 +199,15 @@
     fillForm(row);
   }
 
-  document.addEventListener('selectionchange', () => {
-    rememberSelection();
-    syncToolbarState();
-  });
   $('#p-judul').addEventListener('input', () => {
     if (!slugManual) $('#p-slug').value = slugify($('#p-judul').value);
+    if (!$('#post-preview').hidden) updatePreview();
   });
   $('#p-slug').addEventListener('input', () => { slugManual = true; });
-  $('.rich-toolbar').addEventListener('mousedown', event => {
-    if (event.target.closest('button')) event.preventDefault();
-  });
-  $$('[data-command]').forEach(button => button.addEventListener('click', () => {
-    restoreSelection();
-    document.execCommand(button.dataset.command, false);
-    rememberSelection();
-    if (!$('#post-preview').hidden) updatePreview();
-  }));
-  $('#block-format').addEventListener('change', event => {
-    restoreSelection();
-    document.execCommand('formatBlock', false, '<' + event.target.value + '>');
-    rememberSelection();
-    event.target.value = 'p';
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  $('#font-family').addEventListener('change', event => {
-    if (event.target.value) wrapSelection('fontFamily', event.target.value);
-    event.target.value = '';
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  $('#font-size').addEventListener('change', event => {
-    if (event.target.value) wrapSelection('fontSize', event.target.value);
-    event.target.value = '';
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  $('#font-color').addEventListener('change', event => {
-    wrapSelection('color', event.target.value);
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  $('#highlight-color').addEventListener('change', event => {
-    wrapSelection('backgroundColor', event.target.value);
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  $('#insert-link').addEventListener('click', () => {
-    const url = prompt('Masukkan alamat tautan (https://...)');
-    if (!url) return;
-    if (!/^(https?:\/\/|mailto:)/i.test(url)) return toast('Tautan harus menggunakan https://, http://, atau mailto:.', true);
-    restoreSelection();
-    document.execCommand('createLink', false, url);
-    rememberSelection();
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  $('#insert-table').addEventListener('click', () => {
-    const rowsText = prompt('Jumlah baris tabel (1–20):');
-    if (rowsText === null) return;
-    const columnsText = prompt('Jumlah kolom tabel (1–10):');
-    if (columnsText === null) return;
-    const rows = Number(rowsText);
-    const columns = Number(columnsText);
-    if (!Number.isInteger(rows) || rows < 1 || rows > 20 || !Number.isInteger(columns) || columns < 1 || columns > 10) {
-      return toast('Tabel harus berisi 1–20 baris dan 1–10 kolom.', true);
-    }
-    let table = '<table><thead><tr>';
-    for (let column = 0; column < columns; column++) table += '<th>Judul</th>';
-    table += '</tr></thead><tbody>';
-    for (let row = 1; row < rows; row++) {
-      table += '<tr>';
-      for (let column = 0; column < columns; column++) table += '<td><br></td>';
-      table += '</tr>';
-    }
-    table += '</tbody></table>';
-    restoreSelection();
-    document.execCommand('insertHTML', false, table);
-    rememberSelection();
-    if (!$('#post-preview').hidden) updatePreview();
-  });
-  editor.addEventListener('input', () => {
-    rememberSelection();
-    if (!$('#post-preview').hidden) updatePreview();
+  ['#p-kategori', '#p-menit'].forEach(selector => {
+    $(selector).addEventListener('input', () => {
+      if (!$('#post-preview').hidden) updatePreview();
+    });
   });
   $('#toggle-preview').addEventListener('click', () => {
     const box = $('#post-preview');
@@ -290,23 +243,34 @@
     const slug = slugify($('#p-slug').value || title);
     if (!title) return showError('Judul artikel wajib diisi.');
     if (!slug) return showError('Alamat artikel (slug) tidak valid.');
-    const content = window.tatamuSanitizeArticleHtml(editor.innerHTML);
-    if (!content.trim()) return showError('Isi artikel belum diisi.');
     if (preview) return showError('Supabase harus dikonfigurasi agar artikel tersimpan dan tampil di situs publik.');
-    const row = {
-      judul: title,
-      slug,
-      kategori: $('#p-kategori').value.trim(),
-      ringkasan: $('#p-ring').value.trim(),
-      foto: coverPhoto,
-      menit_baca: Math.max(1, Math.min(60, parseInt($('#p-menit').value, 10) || 3)),
-      isi: content,
-      terbit: $('#p-terbit').checked,
-      updated_at: new Date().toISOString(),
-    };
+    if (!richEditor) return showError('Editor artikel belum siap. Muat ulang halaman lalu coba kembali.');
     const saveButton = $('#save-post');
+    const draftButton = $('#save-draft');
     saveButton.disabled = true;
+    draftButton.disabled = true;
     try {
+      await richEditor.uploadImages();
+      const rawContent = richEditor.getContent();
+      if (/<img\b[^>]*\bsrc=["'](?:blob:|data:image\/)/i.test(rawContent)) {
+        throw new Error('Gambar artikel belum berhasil diunggah. Periksa koneksi lalu coba simpan lagi.');
+      }
+      const content = window.tatamuSanitizeArticleHtml(rawContent);
+      if (!content.trim()) {
+        showError('Isi artikel belum diisi.');
+        return;
+      }
+      const row = {
+        judul: title,
+        slug,
+        kategori: $('#p-kategori').value.trim(),
+        ringkasan: $('#p-ring').value.trim(),
+        foto: coverPhoto,
+        menit_baca: Math.max(1, Math.min(60, parseInt($('#p-menit').value, 10) || 3)),
+        isi: content,
+        terbit: $('#p-terbit').checked,
+        updated_at: new Date().toISOString(),
+      };
       const query = supabase.from('posts');
       const { error } = post ? await query.update(row).eq('id', post.id) : await query.insert(row);
       if (error) throw error;
@@ -317,8 +281,23 @@
         : errorMessage(error));
     } finally {
       saveButton.disabled = false;
+      draftButton.disabled = false;
     }
   });
 
-  loadEditor();
+  async function startEditor() {
+    const saveButtons = [$('#save-draft'), $('#save-post')];
+    saveButtons.forEach(button => { button.disabled = true; });
+    try {
+      const instances = await initializeRichEditor();
+      richEditor = instances[0];
+      if (!richEditor) throw new Error('TinyMCE tidak menghasilkan editor yang dapat digunakan.');
+      saveButtons.forEach(button => { button.disabled = false; });
+      await loadEditor();
+    } catch (error) {
+      showError('Gagal menyiapkan editor artikel: ' + errorMessage(error));
+    }
+  }
+
+  startEditor();
 })();
