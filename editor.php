@@ -28,7 +28,7 @@
       <form class="card article-form" id="form-post" novalidate>
         <div class="article-fields">
           <label class="field article-wide"><span>Judul</span><input type="text" id="p-judul" required maxlength="160"></label>
-          <label class="field"><span>Kategori</span><input type="text" id="p-kategori" list="pkat-list" maxlength="30" placeholder="Menu, Gelato, Workspace"><datalist id="pkat-list"><option value="Menu"><option value="Gelato"><option value="Workspace"><option value="Cerita"><option value="Info"></datalist></label>
+          <label class="field"><span>Kategori</span><select id="p-kategori"><option value="">Tanpa kategori</option></select></label>
           <label class="field"><span>Waktu baca (menit)</span><input type="number" id="p-menit" min="1" max="60" value="3"></label>
           <label class="field"><span>Alamat artikel (slug)</span><input type="text" id="p-slug" maxlength="80" placeholder="otomatis dari judul"><small>Dipakai di tautan. Huruf kecil, angka, dan tanda minus.</small></label>
           <label class="field article-wide"><span>Ringkasan</span><textarea id="p-ring" maxlength="180" rows="3" placeholder="Ringkasan singkat yang tampil di kartu artikel"></textarea></label>

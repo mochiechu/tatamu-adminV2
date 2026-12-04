@@ -58,9 +58,11 @@ dan diunggah ke bucket Supabase `tatamu`. Distribusi TinyMCE dan lisensinya ada 
 pastikan distribusi aplikasi mematuhi GPLv2+ TinyMCE.
 Foto sampul, pratinjau, draf, dan terbitkan tetap tersedia.
 Daftar Blog admin dapat difilter berdasarkan kategori dan memakai limit/offset untuk berpindah halaman.
-Kategori yang dipilih di editor tampil sebagai filter di halaman Blog publik.
+Kategori blog dikelola di halaman Kategori dan tersedia sebagai pilihan di editor artikel.
+Kategori yang dipilih disimpan pada kolom `posts.kategori`, yang dibaca situs publik untuk menampilkan
+label dan filter kategori di halaman Blog.
 Di Menu, tombol Tambah kategori menyimpan kategori baru agar bisa dipilih saat membuat menu.
-Kategori disimpan pada tabel settings yang sudah ada, jadi tidak perlu migrasi database tambahan.
+Daftar kategori disimpan pada tabel settings yang sudah ada, jadi tidak perlu migrasi database tambahan.
 
 Ganti password tersedia dari halaman login admin. Masukkan username, password lama, lalu password
 baru; password lama diverifikasi sebelum perubahan dikirim ke Supabase.

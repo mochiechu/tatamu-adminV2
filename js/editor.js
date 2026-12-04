@@ -7,6 +7,7 @@
   const editorElement = $('#post-content');
   const postId = new URLSearchParams(location.search).get('id');
   let supabase = null, richEditor = null, post = null, coverPhoto = '', toastTimer, slugManual = false;
+  let postCategories = [];
 
   function showError(text) {
     $('#p-err').textContent = text || '';
@@ -62,13 +63,21 @@
     $('#p-prev').innerHTML = coverPhoto ? `<img alt="" src="${window.tatamuEsc(coverPhoto)}">` : 'Belum ada foto';
     $('#p-foto-hapus').hidden = !coverPhoto;
   }
+  function renderPostCategories(selected = '') {
+    const select = $('#p-kategori');
+    const categories = [...postCategories];
+    if (selected && !categories.includes(selected)) categories.unshift(selected);
+    select.replaceChildren(new Option('Tanpa kategori', ''));
+    categories.forEach(category => select.add(new Option(category, category)));
+    select.value = selected;
+  }
   function fillForm(data) {
     post = data;
     slugManual = !!data;
     $('#editor-title').textContent = data ? 'Edit artikel' : 'Tulis artikel';
     document.title = (data ? 'Edit Artikel' : 'Tulis Artikel') + ' — Tatamu Cafe & Gelato';
     $('#p-judul').value = data ? data.judul : '';
-    $('#p-kategori').value = data ? data.kategori : '';
+    renderPostCategories(data ? String(data.kategori || '').trim() : '');
     $('#p-menit').value = data ? data.menit_baca || 3 : 3;
     $('#p-slug').value = data ? data.slug : '';
     $('#p-ring').value = data ? data.ringkasan : '';
@@ -199,20 +208,11 @@
       }
     }
     const postCatRows = postCategoriesResult.data || [];
-    if (Array.isArray(postCatRows)) {
-      const list = $('#pkat-list');
-      const existing = new Set([...list.options].map(option => option.value.toLowerCase()));
-      const availableCategories = [...savedPostCategories, ...postCatRows.map(item => String(item.kategori || '').trim())]
-        .map(category => String(category).trim());
-      availableCategories.forEach(cat => {
-        if (cat && !existing.has(cat.toLowerCase())) {
-          existing.add(cat.toLowerCase());
-          const option = document.createElement('option');
-          option.value = cat;
-          list.appendChild(option);
-        }
-      });
-    }
+    postCategories = [...new Set([
+      ...savedPostCategories,
+      ...postCatRows.map(item => String(item.kategori || '').trim()),
+    ].map(category => String(category).trim()).filter(Boolean))];
+    renderPostCategories();
     if (!postId) return fillForm(null);
     const { data: row, error: loadError } = await supabase.from('posts').select('*').eq('id', postId).maybeSingle();
     if (loadError) return showError('Gagal memuat artikel: ' + errorMessage(loadError));
@@ -226,7 +226,7 @@
   });
   $('#p-slug').addEventListener('input', () => { slugManual = true; });
   ['#p-kategori', '#p-menit'].forEach(selector => {
-    $(selector).addEventListener('input', () => {
+    $(selector).addEventListener(selector === '#p-kategori' ? 'change' : 'input', () => {
       if (!$('#post-preview').hidden) updatePreview();
     });
   });
