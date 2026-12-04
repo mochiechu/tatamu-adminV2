@@ -145,7 +145,7 @@ h3 { font: 600 1.15rem/1.25 var(--serif); }
 .post-pagination span { min-width: 120px; color: var(--muted); font-size: .85rem; text-align: center; }
 
 /* ---------- Daftar menu ---------- */
-.category-manager { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.category-manager { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
 .category-form { display: grid; gap: 16px; }
 .category-form h2, .category-list-wrap h2 { font-size: 1.2rem; }
 .category-form-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
@@ -294,7 +294,6 @@ dialog::backdrop { background: rgba(42, 31, 26, .6); -webkit-backdrop-filter: bl
   .row-act { grid-column: 1 / -1; justify-content: flex-end; }
   .grid2 { grid-template-columns: 1fr; }
   .menu-form .grid2 { grid-template-columns: 1fr; }
-  .category-manager { grid-template-columns: 1fr; }
   .category-row { align-items: flex-start; }
   .article-fields { grid-template-columns: 1fr; }
   .toolbar .field.sel { flex: 1 1 100%; }
