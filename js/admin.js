@@ -16,6 +16,13 @@
   };
   const LOCAL_SITE = isLocal ? new URL('../', location.href).href.replace(/\/+$/, '') : '';
   const SITE = (cfg.siteUrl && /^https?:\/\//i.test(cfg.siteUrl) ? cfg.siteUrl : LOCAL_SITE).replace(/\/+$/, '');
+  const urlArtikel = post => {
+    const slug = String(post.slug || '').trim();
+    if (!SITE || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return '';
+    const url = new URL('artikel.php', SITE + '/');
+    url.searchParams.set('slug', slug);
+    return url.href;
+  };
   const PH = ['ph-latte', 'ph-berry', 'ph-pistachio'];
   const ICON = {};
   let sb = null;
@@ -564,17 +571,20 @@
       : '0 artikel tersimpan';
     $('#post-offset-apply').disabled = !preview && !!postsLoadError;
 
-    const renderRows = items => `<div class="rows">${items.map((p, i) => `
-      <div class="row${p.terbit ? '' : ' off'}" data-id="${p.id}">
+    const renderRows = items => `<div class="rows">${items.map((p, i) => {
+        const articleHref = p.terbit && !preview ? urlArtikel(p) : '';
+        return `
+        <div class="row${p.terbit ? '' : ' off'}" data-id="${p.id}">
         <div class="thumb ${PH[i % 3]}">${p.foto ? `<img alt="" loading="lazy" src="${esc(p.foto)}" onerror="this.remove()">` : '<svg class="ico"><use href="#i-file"/></svg>'}</div>
         <div class="row-main"><h3>${esc(p.judul)} <span class="pill ${p.terbit ? 'live' : 'draft'}">${p.terbit ? 'Terbit' : 'Draf'}</span>${p.kategori ? ` <span class="pill">${esc(p.kategori)}</span>` : ''}</h3><p>${esc(p.ringkasan || 'Tanpa ringkasan')}</p></div>
         <span class="price is-empty">${esc(new Date(p.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}</span>
         <div class="row-act">
-          ${p.terbit && !preview ? `<a class="btn ghost sm post-view-link" href="${esc(SITE)}/artikel.php?slug=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg>Lihat di situs</a>` : ''}
+            ${articleHref ? `<a class="btn ghost sm post-view-link" href="${esc(articleHref)}"><svg class="ico"><use href="#i-ext"/></svg>Lihat di situs</a>` : ''}
           <button class="icon-btn" type="button" data-act="edit" aria-label="Ubah ${esc(p.judul)}"><svg class="ico"><use href="#i-edit"/></svg></button>
           <button class="icon-btn danger" type="button" data-act="hapus" aria-label="Hapus ${esc(p.judul)}"><svg class="ico"><use href="#i-trash"/></svg></button>
         </div>
-      </div>`).join('')}</div>`;
+        </div>`;
+    }).join('')}</div>`;
     const savedBlock = pagePosts.length
       ? renderRows(pagePosts)
       : `<div class="card empty"><h3>${postsLoadError ? 'Gagal memuat artikel' : 'Belum ada artikel tersimpan'}</h3><p>${postsLoadError ? `Artikel tidak bisa dimuat: ${esc(postsLoadError)}` : 'Belum ada artikel tersimpan pada kategori ini.'}</p></div>`;
