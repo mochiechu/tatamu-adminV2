@@ -49,7 +49,7 @@
   function tampilkan(view) {
     $('#view-app').hidden = view !== 'app';
   }
-  const HALAMAN = ['ringkasan', 'menu', 'blog', 'pengaturan', 'pengguna'];
+  const HALAMAN = ['ringkasan', 'menu', 'kategori', 'blog', 'pengaturan', 'pengguna'];
   function buka(p) {
     if (!HALAMAN.includes(p)) p = 'ringkasan';
     HALAMAN.forEach(h => { $('#p-' + h).hidden = h !== p; });
@@ -174,7 +174,7 @@
       menuCategories = [...new Set([...savedCategories, ...menu.map(item => String(item.kategori || '').trim()).filter(Boolean)])];
       if (postOffset >= postTotal && postOffset > 0) postOffset = Math.max(0, Math.ceil(postTotal / postLimit) - 1) * postLimit;
       if (results[2].status === 'rejected') toast('Pengaturan publik tidak bisa dimuat: ' + pesan(results[2].reason), true);
-      gambarRingkasan(); gambarMenu(); gambarPosts(); isiPengaturan();
+      gambarRingkasan(); gambarMenu(); gambarKategori(); gambarPosts(); isiPengaturan();
       return;
     }
     let postQuery = sb.from('posts').select('*', { count: 'exact' })
@@ -219,7 +219,7 @@
       }
     }
     menuCategories = [...new Set([...savedCategories, ...menu.map(item => String(item.kategori || '').trim()).filter(Boolean)])];
-    gambarRingkasan(); gambarMenu(); gambarPosts(); isiPengaturan();
+    gambarRingkasan(); gambarMenu(); gambarKategori(); gambarPosts(); isiPengaturan();
   }
 
   // ── Ringkasan ──────────────────────────────────────────
@@ -235,11 +235,10 @@
   }
 
   // ── Menu ───────────────────────────────────────────────
-  function renderCategoryChips(cats, selectedCategory, readOnlyMenu) {
+  function gambarKategori() {
     const list = $('#menu-categories-list');
-    if (!list) return;
-    if (!cats.length) {
-      list.innerHTML = `<p class="small muted">${readOnlyMenu ? 'Belum ada kategori menu.' : 'Belum ada kategori. Klik “Tambah kategori” untuk menambahkan kategori baru.'}</p>`;
+    if (!menuCategories.length) {
+      list.innerHTML = '<div class="card empty"><p>Belum ada kategori menu.</p></div>';
       return;
     }
     const counts = new Map();
@@ -247,29 +246,35 @@
       const cat = String(item.kategori || '').trim();
       if (cat) counts.set(cat, (counts.get(cat) || 0) + 1);
     });
-    const allChip = `<button type="button" class="cat-chip-filter${selectedCategory === 'Semua' ? ' is-active' : ''}" data-cat-select="Semua"><span>Semua</span><small>${menu.length}</small></button>`;
-    const itemChips = cats.map(cat => {
+    list.innerHTML = menuCategories.map(cat => {
       const count = counts.get(cat) || 0;
-      const active = selectedCategory === cat;
-      const actions = readOnlyMenu ? '' : `<span class="cat-chip-actions">
-        <button type="button" class="cat-chip-icon" data-cat-act="edit" aria-label="Ubah kategori ${esc(cat)}" title="Ubah nama kategori"><svg class="ico"><use href="#i-edit"/></svg></button>
-        <button type="button" class="cat-chip-icon danger" data-cat-act="delete" aria-label="Hapus kategori ${esc(cat)}" title="Hapus kategori"><svg class="ico"><use href="#i-trash"/></svg></button>
-      </span>`;
-      return `<div class="cat-chip${active ? ' is-active' : ''}" data-category="${esc(cat)}">
-        <button type="button" class="cat-chip-select" data-cat-select="${esc(cat)}"><span>${esc(cat)}</span><small>${count}</small></button>
+      const actions = preview ? '' : `<div class="category-row-actions">
+        <button type="button" class="icon-btn" data-cat-act="edit" aria-label="Ubah kategori ${esc(cat)}" title="Ubah nama kategori"><svg class="ico"><use href="#i-edit"/></svg></button>
+        <button type="button" class="icon-btn danger" data-cat-act="delete" aria-label="Hapus kategori ${esc(cat)}" title="Hapus kategori"><svg class="ico"><use href="#i-trash"/></svg></button>
+      </div>`;
+      return `<div class="category-row" data-category="${esc(cat)}">
+        <div class="category-row-main"><strong>${esc(cat)}</strong><small>${count} menu</small></div>
         ${actions}
       </div>`;
     }).join('');
-    list.innerHTML = allChip + itemChips;
   }
 
-  function openCategoryDialog(categoryName = '') {
+  function editKategori(categoryName) {
     editingCategory = categoryName;
-    $('#dlg-category-title').textContent = categoryName ? 'Ubah kategori menu' : 'Tambah kategori menu';
-    $('#category-save').textContent = categoryName ? 'Simpan kategori' : 'Tambah kategori';
     $('#category-name').value = categoryName;
     setErr($('#category-error'), '');
-    $('#dlg-category').showModal();
+    $('#category-form-title').textContent = 'Ubah kategori';
+    $('#category-save').textContent = 'Simpan perubahan';
+    $('#category-cancel').hidden = false;
+    $('#category-name').focus();
+  }
+  function resetCategoryForm() {
+    editingCategory = '';
+    $('#category-name').value = '';
+    $('#category-form-title').textContent = 'Tambah kategori';
+    $('#category-save').textContent = 'Tambah kategori';
+    $('#category-cancel').hidden = true;
+    setErr($('#category-error'), '');
   }
 
   function gambarMenu() {
@@ -280,8 +285,6 @@
     selCat.innerHTML = ['Semua', ...cats].map(c => `<option value="${esc(c)}"${c === pilih ? ' selected' : ''}>${esc(c)}</option>`).join('');
     const readOnlyMenu = preview;
     $('#btn-menu-new').disabled = readOnlyMenu;
-    renderCategoryChips(cats, selCat.value, readOnlyMenu);
-
     const tampil = menu.filter(m => (selCat.value === 'Semua' || m.kategori === selCat.value) && (!q || (m.nama + ' ' + m.deskripsi).toLowerCase().includes(q)));
     if (!menu.length) {
       $('#menu-list').innerHTML = menuLoadError
@@ -317,19 +320,13 @@
   $('#menu-q').addEventListener('input', gambarMenu);
   $('#menu-cat').addEventListener('change', gambarMenu);
   $('#menu-categories-list').addEventListener('click', async e => {
-    const selectBtn = e.target.closest('[data-cat-select]');
-    if (selectBtn) {
-      $('#menu-cat').value = selectBtn.dataset.catSelect;
-      gambarMenu();
-      return;
-    }
     if (preview) return;
     const chip = e.target.closest('[data-category]');
     const act = e.target.closest('[data-cat-act]')?.dataset.catAct;
     if (!chip || !act) return;
     const categoryName = chip.dataset.category;
     if (act === 'edit') {
-      openCategoryDialog(categoryName);
+      editKategori(categoryName);
       return;
     }
     if (act === 'delete') {
@@ -349,14 +346,15 @@
         menuCategories = nextCategories;
         settings.menu_categories = JSON.stringify(nextCategories);
         if ($('#menu-cat').value === categoryName) $('#menu-cat').value = 'Semua';
+        if (editingCategory === categoryName) resetCategoryForm();
         toast('Kategori dihapus.');
-        gambarMenu();
+        gambarMenu(); gambarKategori();
       } catch (error) {
         toast(pesan(error), true);
       }
     }
   });
-  $('#btn-category-new').addEventListener('click', () => openCategoryDialog(''));
+  $('#category-cancel').addEventListener('click', resetCategoryForm);
   $('#form-category').addEventListener('submit', async e => {
     e.preventDefault();
     const name = $('#category-name').value.trim();
@@ -364,7 +362,7 @@
     if (name.length > 40) return setErr($('#category-error'), 'Nama kategori maksimal 40 karakter.');
     if (preview) return setErr($('#category-error'), 'Pengelolaan kategori memerlukan koneksi Supabase.');
     if (editingCategory && name === editingCategory) {
-      $('#dlg-category').close();
+      resetCategoryForm();
       return;
     }
     const duplicate = menuCategories.some(category =>
@@ -374,6 +372,7 @@
       return setErr($('#category-error'), 'Kategori tersebut sudah ada.');
     }
     const button = $('#category-save');
+    const wasEditing = !!editingCategory;
     const nextCategories = editingCategory
       ? [...new Set(menuCategories.map(category => (category === editingCategory ? name : category)))]
       : [...menuCategories, name];
@@ -395,10 +394,10 @@
       menuCategories = nextCategories;
       settings.menu_categories = JSON.stringify(nextCategories);
       if (editingCategory && $('#menu-cat').value === editingCategory) $('#menu-cat').value = name;
-      $('#dlg-category').close();
-      toast(editingCategory ? 'Kategori diperbarui.' : 'Kategori ditambahkan.');
+      resetCategoryForm();
+      toast(wasEditing ? 'Kategori diperbarui.' : 'Kategori ditambahkan.');
       gambarRingkasan();
-      gambarMenu();
+      gambarMenu(); gambarKategori();
     } catch (error) {
       setErr($('#category-error'), pesan(error));
     } finally {
@@ -631,7 +630,8 @@
       $('#preview-banner').hidden = false;
       $('#user-email').textContent = 'Pratinjau lokal · hanya lihat';
       $('#btn-logout').hidden = true;
-      ['#btn-menu-new', '#btn-category-new', '#btn-post-new'].forEach(s => { $(s).disabled = true; });
+      ['#btn-menu-new', '#btn-post-new'].forEach(s => { $(s).disabled = true; });
+      $('#form-category').querySelectorAll('input, button').forEach(el => { el.disabled = true; });
       $$('#form-settings input, #form-settings button')
         .forEach(el => { el.disabled = true; });
       tampilkan('app');

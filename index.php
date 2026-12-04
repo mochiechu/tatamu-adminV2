@@ -28,6 +28,7 @@
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59A2 2 0 0 0 3.59 11l9.58 9.59a2 2 0 0 0 2.83 0l4.59-4.59a2 2 0 0 0 0-2.59Z"/><circle cx="7.5" cy="7.5" r=".75"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8"/><path d="M6.2 6.2A17 17 0 0 0 2 12s3.5 7 10 7a10.7 10.7 0 0 0 4.1-.8"/></symbol>
@@ -43,6 +44,7 @@
       <nav class="nav" aria-label="Menu admin">
         <button type="button" data-nav="ringkasan"><svg class="ico"><use href="#i-home"/></svg>Ringkasan</button>
         <button type="button" data-nav="menu"><svg class="ico"><use href="#i-utensils"/></svg>Menu</button>
+        <button type="button" data-nav="kategori"><svg class="ico"><use href="#i-tag"/></svg>Kategori</button>
         <button type="button" data-nav="blog"><svg class="ico"><use href="#i-file"/></svg>Blog</button>
         <button type="button" data-nav="pengaturan"><svg class="ico"><use href="#i-settings"/></svg>Pengaturan</button>
         <button type="button" data-nav="pengguna"><svg class="ico"><use href="#i-user"/></svg>Akun admin</button>
@@ -83,17 +85,28 @@
           <label class="field"><span>Cari</span><input type="search" id="menu-q" placeholder="Nama menu"></label>
           <label class="field sel"><span>Kategori</span><select id="menu-cat"></select></label>
         </div>
-        <div class="card cat-panel" id="menu-categories-panel">
-          <div class="cat-panel-head">
-            <div>
-              <h2>Kategori menu</h2>
-              <p class="small muted">Klik kategori untuk memfilter daftar menu. Kategori di sini bisa dipilih saat menambah menu.</p>
-            </div>
-            <button class="btn ghost sm" type="button" id="btn-category-new"><svg class="ico"><use href="#i-plus"/></svg>Tambah kategori</button>
-          </div>
-          <div class="cat-chips" id="menu-categories-list"></div>
-        </div>
         <div id="menu-list"></div>
+      </section>
+
+      <section id="p-kategori" hidden>
+        <div class="page-head">
+          <div><h1>Kategori menu</h1><p>Tambah, ubah, dan hapus kategori menu di sini.</p></div>
+        </div>
+        <div class="category-manager">
+          <form class="card category-form" id="form-category" novalidate>
+            <h2 id="category-form-title">Tambah kategori</h2>
+            <label class="field"><span>Nama kategori</span><input type="text" id="category-name" required maxlength="40" placeholder="Contoh: Minuman"></label>
+            <p class="msg err" id="category-error" role="alert" hidden></p>
+            <div class="category-form-actions">
+              <button class="btn ghost" type="button" id="category-cancel" hidden>Batal ubah</button>
+              <button class="btn" type="submit" id="category-save">Tambah kategori</button>
+            </div>
+          </form>
+          <div class="category-list-wrap">
+            <h2>Daftar kategori</h2>
+            <div class="category-list" id="menu-categories-list"></div>
+          </div>
+        </div>
       </section>
 
       <!-- Blog -->
@@ -157,15 +170,6 @@
       </section>
     </main>
   </div>
-
-  <dialog id="dlg-category" aria-labelledby="dlg-category-title">
-    <form class="dlg" id="form-category" novalidate>
-      <div class="dlg-head"><h2 id="dlg-category-title">Tambah kategori menu</h2><button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ico"><use href="#i-x"/></svg></button></div>
-      <label class="field"><span>Nama kategori</span><input type="text" id="category-name" required maxlength="40" placeholder="Contoh: Minuman"></label>
-      <p class="msg err" id="category-error" role="alert" hidden></p>
-      <div class="dlg-foot"><button class="btn ghost" type="button" data-close>Batal</button><button class="btn" type="submit" id="category-save">Tambah kategori</button></div>
-    </form>
-  </dialog>
 
   <dialog id="dlg-user" aria-labelledby="dlg-user-title">
     <form class="dlg" id="form-user-edit" novalidate>

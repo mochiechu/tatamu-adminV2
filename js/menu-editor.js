@@ -12,13 +12,7 @@
   const itemId = itemIdParam && /^\d+$/.test(itemIdParam) ? Number(itemIdParam) : null;
   const initialCategory = (new URLSearchParams(location.search).get('kategori') || '').trim();
   const categorySelect = $('#m-kategori');
-  const categoryAddButton = $('#m-cat-new');
   const categoryHint = $('#m-cat-hint');
-  const categoryDialog = $('#dlg-category');
-  const categoryForm = $('#form-category');
-  const categoryNameInput = $('#category-name');
-  const categoryError = $('#category-error');
-  const categorySaveButton = $('#category-save');
   let supabase = null;
   let photoUrl = '';
   let categoryNames = [];
@@ -58,7 +52,7 @@
     categorySelect.replaceChildren();
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = categoryNames.length ? 'Pilih kategori…' : 'Belum ada kategori — tambah dulu';
+    placeholder.textContent = categoryNames.length ? 'Pilih kategori…' : 'Belum ada kategori';
     categorySelect.appendChild(placeholder);
 
     categoryNames.forEach(name => {
@@ -71,8 +65,8 @@
     const chosen = selectedValue && categoryNames.includes(selectedValue) ? selectedValue : '';
     categorySelect.value = chosen;
     categoryHint.textContent = categoryNames.length
-      ? 'Pilih kategori menu, atau klik “Tambah” untuk membuat kategori baru.'
-      : 'Belum ada kategori. Klik “Tambah” untuk membuat kategori pertama.';
+      ? 'Pilih kategori menu. Kelola daftar kategori melalui halaman Kategori.'
+      : 'Belum ada kategori. Tambahkan kategori melalui halaman Kategori.';
   }
 
   function fillForm(item, categories) {
@@ -98,7 +92,6 @@
 
     renderPhoto();
     categorySelect.disabled = false;
-    categoryAddButton.disabled = false;
     imageInput.disabled = false;
     saveButton.disabled = false;
   }
@@ -212,52 +205,6 @@
   imageDelete.addEventListener('click', () => {
     photoUrl = '';
     renderPhoto();
-  });
-
-  categoryDialog.addEventListener('click', event => {
-    if (event.target === categoryDialog) categoryDialog.close();
-  });
-  categoryDialog.querySelectorAll('[data-close]').forEach(button => {
-    button.addEventListener('click', () => categoryDialog.close());
-  });
-  categoryAddButton.addEventListener('click', () => {
-    categoryNameInput.value = '';
-    categoryError.textContent = '';
-    categoryError.hidden = true;
-    categoryDialog.showModal();
-    categoryNameInput.focus();
-  });
-  categoryForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    const name = categoryNameInput.value.trim();
-    const setCategoryError = msg => {
-      categoryError.textContent = msg || '';
-      categoryError.hidden = !msg;
-    };
-    setCategoryError('');
-    if (!name) return setCategoryError('Nama kategori wajib diisi.');
-    if (name.length > 40) return setCategoryError('Nama kategori maksimal 40 karakter.');
-    if (categoryNames.some(category => category.toLowerCase() === name.toLowerCase())) {
-      return setCategoryError('Kategori tersebut sudah ada.');
-    }
-
-    const nextCategories = [...categoryNames, name];
-    categorySaveButton.disabled = true;
-    try {
-      const { error } = await supabase.from('settings').upsert({
-        key: 'menu_categories',
-        value: JSON.stringify(nextCategories),
-      });
-      if (error) throw error;
-      categoryNames = nextCategories;
-      renderCategoryOptions(name);
-      categoryDialog.close();
-      toast('Kategori ditambahkan dan dipilih.');
-    } catch (error) {
-      setCategoryError(errorMessage(error));
-    } finally {
-      categorySaveButton.disabled = false;
-    }
   });
 
   form.addEventListener('submit', async event => {

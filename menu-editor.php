@@ -28,17 +28,15 @@
     <section>
       <div class="page-head editor-page-head">
         <div><h1 id="m-editor-title">Tambah menu</h1><p>Atur nama, kategori, harga, dan foto menu.</p></div>
+        <a class="btn ghost sm" href="index.php#kategori">Kelola kategori</a>
       </div>
       <form class="card menu-form" id="form-menu">
         <div class="grid2">
           <label class="field"><span>Nama menu</span><input type="text" id="m-nama" required maxlength="80"></label>
           <div class="field">
             <label class="field-label" for="m-kategori">Kategori</label>
-            <div class="select-with-action">
-              <select id="m-kategori" required disabled><option value="">Memuat kategori…</option></select>
-              <button class="btn ghost sm" type="button" id="m-cat-new" disabled><svg class="ico"><use href="#i-plus"/></svg>Tambah</button>
-            </div>
-            <small id="m-cat-hint">Pilih kategori menu, atau tambah kategori baru.</small>
+            <select id="m-kategori" required disabled><option value="">Memuat kategori…</option></select>
+            <small id="m-cat-hint">Pilih kategori menu. Tambahkan kategori melalui halaman Kelola kategori.</small>
           </div>
         </div>
         <label class="field"><span>Deskripsi singkat</span><input type="text" id="m-desk" maxlength="140" placeholder="Boleh dikosongkan"></label>
@@ -69,14 +67,6 @@
       </form>
     </section>
   </main>
-  <dialog id="dlg-category" aria-labelledby="dlg-category-title">
-    <form class="dlg" id="form-category" novalidate>
-      <div class="dlg-head"><h2 id="dlg-category-title">Tambah kategori menu</h2><button class="icon-btn" type="button" data-close aria-label="Tutup"><svg class="ico"><use href="#i-x"/></svg></button></div>
-      <label class="field"><span>Nama kategori</span><input type="text" id="category-name" required maxlength="40" placeholder="Contoh: Minuman"></label>
-      <p class="msg err" id="category-error" role="alert" hidden></p>
-      <div class="dlg-foot"><button class="btn ghost" type="button" data-close>Batal</button><button class="btn" type="submit" id="category-save">Tambah kategori</button></div>
-    </form>
-  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="<?= tatamu_url('api/supabase-config.php') ?>"></script>
