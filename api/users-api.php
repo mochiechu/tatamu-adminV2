@@ -156,8 +156,11 @@ if (!preg_match('/^Bearer\s+([A-Za-z0-9._~+\/=-]+)$/', $authorization, $matches)
 }
 $accessToken = $matches[1];
 $verified = supabase_request((string)$url, 'GET', '/auth/v1/user', (string)$anonKey, $accessToken);
-if ($verified['status'] !== 200 || !is_array($verified['data'])) {
+if ($verified['status'] === 401) {
     respond(401, ['error' => 'Sesi login tidak valid atau sudah kedaluwarsa.']);
+}
+if ($verified['status'] !== 200 || !is_array($verified['data'])) {
+    respond(502, ['error' => 'Sesi login tidak dapat diverifikasi ke Supabase. Coba lagi nanti.']);
 }
 $currentUser = $verified['data'];
 $currentEmail = strtolower(trim((string)($currentUser['email'] ?? '')));

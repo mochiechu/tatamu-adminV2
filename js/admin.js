@@ -68,14 +68,29 @@
     const { data, error } = await sb.auth.getSession();
     if (error) throw new Error(pesan(error));
     if (!data.session) throw new Error('Sesi login berakhir. Silakan masuk kembali.');
-    const response = await fetch('api/users-api.php' + (path || ''), {
+    const request = accessToken => fetch('api/users-api.php' + (path || ''), {
       method,
       headers: {
-        Authorization: 'Bearer ' + data.session.access_token,
+        Authorization: 'Bearer ' + accessToken,
         'Content-Type': 'application/json',
       },
       body: body ? JSON.stringify(body) : undefined,
     });
+    let response = await request(data.session.access_token);
+    if (response.status === 401) {
+      const { data: refreshed, error: refreshError } = await sb.auth.refreshSession();
+      if (refreshError || !refreshed.session) {
+        await sb.auth.signOut({ scope: 'local' });
+        location.replace('login.php');
+        throw new Error('Sesi login berakhir. Silakan masuk kembali.');
+      }
+      response = await request(refreshed.session.access_token);
+      if (response.status === 401) {
+        await sb.auth.signOut({ scope: 'local' });
+        location.replace('login.php');
+        throw new Error('Sesi login berakhir. Silakan masuk kembali.');
+      }
+    }
     let result;
     try { result = await response.json(); }
     catch (e) { throw new Error('Respons pengelolaan akun tidak valid.'); }
