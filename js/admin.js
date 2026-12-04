@@ -562,8 +562,6 @@
     $('#post-page-info').textContent = pageTotal
       ? `${postOffset + 1}–${Math.min(postOffset + postLimit, pageTotal)} dari ${pageTotal}`
       : '0 artikel tersimpan';
-    $('#post-prev').disabled = postOffset <= 0;
-    $('#post-next').disabled = postOffset + postLimit >= pageTotal;
     $('#post-offset-apply').disabled = !preview && !!postsLoadError;
 
     const renderRows = items => `<div class="rows">${items.map((p, i) => `
@@ -600,17 +598,6 @@
     postOffset = Math.max(0, parseInt($('#post-offset').value, 10) || 0);
     await muatSemua();
   });
-  $('#post-prev').addEventListener('click', async () => {
-    if (postOffset <= 0) return;
-    postOffset = Math.max(0, postOffset - postLimit);
-    await muatSemua();
-  });
-  $('#post-next').addEventListener('click', async () => {
-    if (postOffset + postLimit >= postTotal) return;
-    postOffset += postLimit;
-    await muatSemua();
-  });
-
   $('#btn-post-new').addEventListener('click', e => {
     if (preview || postsLoadError) {
       e.preventDefault();

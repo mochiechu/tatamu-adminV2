@@ -139,9 +139,7 @@
           <label class="field post-offset"><span>Offset</span><input type="number" id="post-offset" min="0" step="10" value="0"></label>
           <button class="btn ghost sm" type="button" id="post-offset-apply">Terapkan</button>
           <div class="post-pagination">
-            <button class="btn ghost sm" type="button" id="post-prev">Sebelumnya</button>
             <span id="post-page-info" aria-live="polite"></span>
-            <button class="btn ghost sm" type="button" id="post-next">Berikutnya</button>
           </div>
         </div>
         <div id="post-list"></div>
