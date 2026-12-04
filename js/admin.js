@@ -572,7 +572,7 @@
         <div class="row-main"><h3>${esc(p.judul)} <span class="pill ${p.terbit ? 'live' : 'draft'}">${p.terbit ? 'Terbit' : 'Draf'}</span>${p.kategori ? ` <span class="pill">${esc(p.kategori)}</span>` : ''}</h3><p>${esc(p.ringkasan || 'Tanpa ringkasan')}</p></div>
         <span class="price is-empty">${esc(new Date(p.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))}</span>
         <div class="row-act">
-          ${p.terbit && !preview ? `<a class="icon-btn" href="${esc(SITE)}/artikel.php?slug=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener" aria-label="Lihat di situs"><svg class="ico"><use href="#i-ext"/></svg></a>` : ''}
+          ${p.terbit && !preview ? `<a class="btn ghost sm post-view-link" href="${esc(SITE)}/artikel.php?slug=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg>Lihat di situs</a>` : ''}
           <button class="icon-btn" type="button" data-act="edit" aria-label="Ubah ${esc(p.judul)}"><svg class="ico"><use href="#i-edit"/></svg></button>
           <button class="icon-btn danger" type="button" data-act="hapus" aria-label="Hapus ${esc(p.judul)}"><svg class="ico"><use href="#i-trash"/></svg></button>
         </div>
@@ -727,21 +727,17 @@
   async function masuk(session) {
     currentUserId = session.user.id || '';
     const userMetadata = session.user.user_metadata || {};
-    $('#user-email').textContent = userMetadata.name || userMetadata.full_name || userMetadata.username || session.user.email || '';
+    const username = userMetadata.username || String(session.user.email || '').split('@')[0];
+    $('#user-username').textContent = username;
     tampilkan('app');
     buka(location.hash.slice(1));
     await muatSemua();
   }
   function init() {
-    $$('[data-site]').forEach(l => {
-      if (cfg.siteUrl && /^https?:\/\//i.test(cfg.siteUrl)) l.href = SITE;
-      else if (preview && isLocal) l.href = SITE + '/index.php';
-      else l.hidden = true;
-    });
     if (preview) {
       document.body.classList.add('preview-mode');
       $('#preview-banner').hidden = false;
-      $('#user-email').textContent = 'Pratinjau lokal · hanya lihat';
+      $('#user-username').textContent = 'Pratinjau lokal · hanya lihat';
       $('#btn-logout').hidden = true;
       ['#btn-menu-new', '#btn-post-new'].forEach(s => { $(s).disabled = true; });
       $('#form-category').querySelectorAll('input, button').forEach(el => { el.disabled = true; });

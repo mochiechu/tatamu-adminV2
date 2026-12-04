@@ -50,9 +50,8 @@
         <button type="button" data-nav="pengguna"><svg class="ico"><use href="#i-user"/></svg>Akun admin</button>
       </nav>
       <div class="side-foot">
-        <p class="side-user" id="user-email"></p>
-        <a href="#" data-site target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg><span class="lbl">Lihat situs</span></a>
-        <button type="button" id="btn-logout"><svg class="ico"><use href="#i-out"/></svg><span class="lbl">Keluar</span></button>
+        <p class="side-user" id="user-username"></p>
+        <button class="side-logout" type="button" id="btn-logout" aria-label="Keluar dari akun"><svg class="ico"><use href="#i-out"/></svg><span class="lbl">Keluar</span></button>
       </div>
     </aside>
 
