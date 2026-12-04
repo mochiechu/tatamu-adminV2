@@ -134,6 +134,7 @@ h3 { font: 600 1.15rem/1.25 var(--serif); }
 .stat span { font-weight: 500; }
 .stat small { color: var(--muted); }
 .stat.s1 { background: var(--soft); } .stat.s2 { background: #e2d7c8; } .stat.s3 { background: #fff; }
+.stat.s4 { background: #fff; border: 1px solid rgba(212, 200, 184, .65); }
 .quick { margin-top: 24px; display: grid; gap: 14px; }
 .quick ol { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap: 6px; }
 
